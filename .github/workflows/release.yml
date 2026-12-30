@@ -1,0 +1,44 @@
+name: Publish NeuraKlav Pro Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+      - 'v*.*.*-*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify installer exists
+        shell: pwsh
+        run: |
+          $installer = "Instalador_y_Keygen_NKv2/NeuraKlav_Pro_Instalador.exe"
+          if (-not (Test-Path $installer)) {
+            throw "No se encontro $installer. Compila y adjunta el instalador PROD antes de etiquetar."
+          }
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $installer = "Instalador_y_Keygen_NKv2/NeuraKlav_Pro_Instalador.exe"
+          $hash = (Get-FileHash -Path $installer -Algorithm SHA256).Hash.ToLower()
+          $line = "$hash  NeuraKlav_Pro_Instalador.exe"
+          Set-Content -Path "SHA256SUMS.txt" -Value $line -NoNewline
+          Write-Host $line
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Instalador_y_Keygen_NKv2/NeuraKlav_Pro_Instalador.exe
+            SHA256SUMS.txt
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
